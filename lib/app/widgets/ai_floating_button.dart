@@ -1,12 +1,12 @@
-// ignore_for_file: deprecated_member_use
-
 import 'dart:math' as math;
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:iconsax_plus/iconsax_plus.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 import '../routes/app_routes.dart';
+import '../theme/app_colors.dart';
 
+/// Glowing botanical glass AI button with color-morphing leaf aura ring.
 class AiFloatingButton extends StatefulWidget {
   const AiFloatingButton({super.key});
 
@@ -14,99 +14,96 @@ class AiFloatingButton extends StatefulWidget {
   State<AiFloatingButton> createState() => _AiFloatingButtonState();
 }
 
-class _AiFloatingButtonState extends State<AiFloatingButton> with SingleTickerProviderStateMixin {
-  late AnimationController _rotationController;
+class _AiFloatingButtonState extends State<AiFloatingButton>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
 
   @override
   void initState() {
     super.initState();
-    _rotationController = AnimationController(
+    _controller = AnimationController(
       vsync: this,
-      duration: const Duration(seconds: 3),
+      duration: const Duration(seconds: 5),
     )..repeat();
   }
 
   @override
   void dispose() {
-    _rotationController.dispose();
+    _controller.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return Hero(
-      tag: 'ai_fab',
-      child: GestureDetector(
-        onTap: () => Get.toNamed(AppRoutes.aiChat),
-        child: SizedBox(
-          width: 65,
-          height: 65,
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              // Outer Rotating Ring
-              AnimatedBuilder(
-                animation: _rotationController,
-                builder: (context, child) {
-                  return Transform.rotate(
-                    angle: _rotationController.value * 2 * math.pi,
-                    child: Container(
-                      width: 65,
-                      height: 65,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: const Color(0xFF52B788).withOpacity(0.5),
-                          width: 2,
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, _) {
+        final t = _controller.value;
+        final pulse = 1.0 + 0.045 * math.sin(t * math.pi * 2);
+        final ringColor = Color.lerp(
+          AppColors.leafEmerald,
+          AppColors.leafSunlit,
+          (math.sin(t * math.pi * 2) + 1) / 2,
+        )!;
+
+        return Transform.scale(
+          scale: pulse,
+          child: GestureDetector(
+            onTap: () => Get.toNamed(AppRoutes.aiChat),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(30),
+              child: BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(30),
+                    gradient: LinearGradient(
+                      colors: [
+                        AppColors.primary,
+                        ringColor,
+                      ],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.48),
+                      width: 1.3,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: ringColor.withValues(alpha: 0.36),
+                        blurRadius: 18,
+                        offset: const Offset(0, 6),
+                      ),
+                    ],
+                  ),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        IconsaxPlusBold.magic_star,
+                        color: Colors.white,
+                        size: 20,
+                      ),
+                      SizedBox(width: 8),
+                      Text(
+                        'পাতা AI',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 13.5,
                         ),
                       ),
-                    ),
-                  );
-                },
-              ),
-              // Inner Button
-              Container(
-                width: 52,
-                height: 52,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFF2D6A4F), Color(0xFF95D5B2)],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
+                    ],
                   ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: const Color(0xFF2D6A4F).withOpacity(0.3),
-                      blurRadius: 10,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
-                ),
-                child: const Icon(
-                  IconsaxPlusBold.magic_star,
-                  color: Colors.white,
-                  size: 26,
                 ),
               ),
-            ],
+            ),
           ),
-        )
-        .animate(onPlay: (controller) => controller.repeat())
-        .scale(
-          begin: const Offset(1.0, 1.0),
-          end: const Offset(1.08, 1.08),
-          duration: const Duration(seconds: 2),
-          curve: Curves.easeInOut,
-        )
-        .then()
-        .scale(
-          begin: const Offset(1.08, 1.08),
-          end: const Offset(1.0, 1.0),
-          duration: const Duration(seconds: 2),
-          curve: Curves.easeInOut,
-        ),
-      ),
+        );
+      },
     );
   }
 }

@@ -1,5 +1,6 @@
 import 'package:get/get.dart';
 import 'package:hive/hive.dart';
+import '../../../controllers/garden_controller.dart';
 import '../../../controllers/routine_controller.dart';
 import '../../../data/models/plant_model.dart';
 import '../../../data/models/task_model.dart';
@@ -8,50 +9,48 @@ import '../../../data/services/plant_advisor_service.dart';
 
 class HomeController extends GetxController {
   late Box _settingsBox;
-  late Box<PlantModel> _plantBox;
 
   final currentIndex = 0.obs;
   final userName = 'বাগানি'.obs;
+  final userCity = 'ঢাকা'.obs;
+  final gardenerType = '🌿 শখের বাগানি'.obs;
   final greeting = 'সুপ্রভাত'.obs;
   final dailyTip = ''.obs;
 
-  final todayTasks = <TaskModel>[].obs;
-  final recentPlants = <PlantModel>[].obs;
-  final activatedTabs = [0].obs;
-
-  // New Services
+  final activatedTabs = <int>[0].obs;
   final advisor = PlantAdvisorService();
 
   @override
   void onInit() {
     super.onInit();
-
-    // 1. Sync Load from Hive (Fast)
-    _loadLocalData();
-
-    // 2. Async Load for potentially heavier operations
-    Future.delayed(Duration.zero, () async {
-      await _loadRemoteData();
-    });
+    _settingsBox = Hive.box(HiveBoxes.settings);
+    refreshProfile();
+    _updateGreeting();
+    _loadDailyTip();
   }
 
-  void _loadLocalData() {
-    try {
-      _settingsBox = Hive.box(HiveBoxes.settings);
-      _plantBox = Hive.box<PlantModel>(HiveBoxes.plants);
+  void refreshProfile() {
+    final name = _settingsBox.get('userName', defaultValue: 'বাগানি').toString();
+    final city = _settingsBox.get('userCity', defaultValue: 'ঢাকা').toString();
+    final gType = _settingsBox
+        .get('gardenerType', defaultValue: '🌿 শখের বাগানি')
+        .toString();
 
-      userName.value = _settingsBox.get('userName', defaultValue: 'বাগানি');
-      _updateGreeting();
-      _loadDailyTip();
-      _loadDashboardData();
-    } catch (e) {
-      print('❌ Home local data error: $e');
-    }
+    userName.value = name.trim().isEmpty ? 'বাগানি' : name.trim();
+    userCity.value = city.trim().isEmpty ? 'ঢাকা' : city.trim();
+    gardenerType.value = gType.trim().isEmpty ? '🌿 শখের বাগানি' : gType.trim();
   }
 
-  Future<void> _loadRemoteData() async {
-    // Placeholder for any remote API calls needed for home
-    // Currently home data is mostly local Hive data
+  List<TaskModel> get todayTasks {
+    if (!Get.isRegistered<RoutineController>()) return const [];
+    return Get.find<RoutineController>().todayPendingTasks;
+  }
+
+  List<PlantModel> get recentPlants {
+    if (!Get.isRegistered<GardenController>()) return const [];
+    final all = Get.find<GardenController>().plants.toList();
+    all.sort((a, b) => a.healthScore.compareTo(b.healthScore));
+    return all.take(6).toList();
   }
 
   void _updateGreeting() {
@@ -67,46 +66,15 @@ class HomeController extends GetxController {
 
   void _loadDailyTip() {
     final tips = [
-      'গাছের পাতায় নিয়মিত জল স্প্রে করুন।',
-      'মাটি শুকিয়ে গেলে তবেই জল দিন।',
-      'সকালের নরম রোদ গাছের জন্য ভালো।',
-      'জৈব সার ব্যবহার করার চেষ্টা করুন।',
+      'গাছের পাতায় সকালের দিকে হালকা জল স্প্রে করলে ধুলো দূর হয় ও সালোকসংশ্লেষণ ভালো হয়।',
+      'আঙুল দিয়ে ১ ইঞ্চি মাটি শুকনো মনে হলে তবেই পানি দিন — অতিরিক্ত পানি শিকড়ের ক্ষতি করে।',
+      'সকালের নরম রোদ (৭টা-১০টা) অধিকাংশ ছাদ ও বারান্দার গাছের জন্য সবচেয়ে উপকারী।',
+      'প্রতি ১৫ দিনে একবার কলার খোসা ভেজানো পানি বা ভার্মি কম্পোস্ট দিন।',
+      'হলুদ ও শুকনো পাতা নিয়মিত ছাঁটাই করলে নতুন কুঁড়ি দ্রুত বের হয়।',
     ];
     final dayOfYear =
         DateTime.now().difference(DateTime(DateTime.now().year, 1, 1)).inDays;
     dailyTip.value = tips[dayOfYear % tips.length];
-  }
-
-  void _loadDashboardData() {
-    try {
-      // Safe way to get tasks - check if controller exists first
-      if (Get.isRegistered<RoutineController>()) {
-        final routineCtrl = Get.find<RoutineController>();
-        todayTasks.assignAll(routineCtrl.getTasksForDate(DateTime.now()));
-      } else {
-        // RoutineController not ready yet, load tasks directly from Hive
-        final taskBox = Hive.box<TaskModel>(HiveBoxes.tasks);
-        final today = DateTime.now();
-        final todayList = taskBox.values.where((task) {
-          return task.scheduledDate.year == today.year &&
-              task.scheduledDate.month == today.month &&
-              task.scheduledDate.day == today.day &&
-              !task.isCompleted;
-        }).toList();
-        todayTasks.assignAll(todayList);
-      }
-
-      // Load recent plants safely
-      if (Hive.isBoxOpen(HiveBoxes.plants)) {
-        final allPlants = _plantBox.values.toList();
-        allPlants.sort((a, b) => a.healthScore.compareTo(b.healthScore));
-        recentPlants.assignAll(allPlants.take(5));
-      }
-    } catch (e) {
-      print('⚠️ Dashboard load error (non-fatal): $e');
-      todayTasks.clear();
-      recentPlants.clear();
-    }
   }
 
   void changeTabIndex(int index) {
@@ -116,12 +84,9 @@ class HomeController extends GetxController {
     }
   }
 
-  void changePage(int index) {
-    changeTabIndex(index);
-  }
+  void changePage(int index) => changeTabIndex(index);
 
   Future<void> completeTask(String taskId) async {
     await Get.find<RoutineController>().completeTask(taskId);
-    _loadDashboardData();
   }
 }

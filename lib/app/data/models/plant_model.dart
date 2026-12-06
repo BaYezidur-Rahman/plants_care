@@ -127,4 +127,44 @@ class PlantModel extends HiveObject {
     if (healthScore >= 50) return 'মাঝারি';
     return 'অসুস্থ';
   }
+
+  PlantModel copyWith({
+    String? name,
+    String? nameBn,
+    String? nickname,
+    String? nicknameBn,
+    String? category,
+    String? location,
+    DateTime? datePlanted,
+    String? photoPath,
+    String? notes,
+    int? healthScore,
+    String? waterFrequency,
+    String? sunlightNeed,
+    DateTime? lastWatered,
+    DateTime? lastFertilized,
+    DateTime? lastPruned,
+    bool? isFavorite,
+  }) {
+    return PlantModel(
+      id: id,
+      name: name ?? this.name,
+      nameBn: nameBn ?? this.nameBn,
+      nickname: nickname ?? this.nickname,
+      nicknameBn: nicknameBn ?? this.nicknameBn,
+      category: category ?? this.category,
+      location: location ?? this.location,
+      datePlanted: datePlanted ?? this.datePlanted,
+      photoPath: photoPath ?? this.photoPath,
+      notes: notes ?? this.notes,
+      healthScore: healthScore ?? this.healthScore,
+      waterFrequency: waterFrequency ?? this.waterFrequency,
+      sunlightNeed: sunlightNeed ?? this.sunlightNeed,
+      lastWatered: lastWatered ?? this.lastWatered,
+      lastFertilized: lastFertilized ?? this.lastFertilized,
+      lastPruned: lastPruned ?? this.lastPruned,
+      createdAt: createdAt,
+      isFavorite: isFavorite ?? this.isFavorite,
+    );
+  }
 }

@@ -1,8 +1,7 @@
-// ignore_for_file: deprecated_member_use
-
 import 'package:flutter/material.dart';
-import '../theme/app_colors.dart';
+import 'glass_container.dart';
 
+/// Backward-compatible alias that renders every AppCard with Botanical Glassmorphism.
 class AppCard extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry? padding;
@@ -10,6 +9,8 @@ class AppCard extends StatelessWidget {
   final Color? color;
   final List<BoxShadow>? shadow;
   final double? borderRadius;
+  final VoidCallback? onTap;
+  final VoidCallback? onLongPress;
 
   const AppCard({
     super.key,
@@ -19,26 +20,19 @@ class AppCard extends StatelessWidget {
     this.color,
     this.shadow,
     this.borderRadius,
+    this.onTap,
+    this.onLongPress,
   });
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    return Container(
+    return GlassCard(
+      padding: padding,
       margin: margin,
-      padding: padding ?? const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: color ?? (isDark ? AppColors.darkCardBg : AppColors.cardBg),
-        borderRadius: BorderRadius.circular(borderRadius ?? 20),
-        boxShadow: shadow ?? [
-          BoxShadow(
-            color: AppColors.primary.withOpacity(0.08),
-            blurRadius: 20,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
+      tintColor: color,
+      borderRadius: borderRadius ?? 22,
+      onTap: onTap,
+      onLongPress: onLongPress,
       child: child,
     );
   }

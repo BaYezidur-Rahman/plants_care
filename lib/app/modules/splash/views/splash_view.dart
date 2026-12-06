@@ -1,11 +1,12 @@
-import 'dart:math';
+import 'dart:ui';
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:get/get.dart';
 import 'package:hive/hive.dart';
-import '../../../utils/hive_boxes.dart';
 import '../../../routes/app_routes.dart';
-import '../../../controllers/gamification_controller.dart';
+import '../../../theme/app_colors.dart';
+import '../../../utils/hive_boxes.dart';
+import '../../../widgets/botanical_background.dart';
 
 class SplashView extends StatefulWidget {
   const SplashView({super.key});
@@ -21,14 +22,9 @@ class _SplashViewState extends State<SplashView> {
     _startNavigation();
   }
 
-  void _startNavigation() async {
-    // Open remaining boxes in background while splash is showing
-    await HiveBoxes.openRemainingBoxes();
-    
-    // Initialize deferred controllers
-    Get.put(GamificationController(), permanent: true);
-
-    await Future.delayed(const Duration(milliseconds: 1000));
+  Future<void> _startNavigation() async {
+    await Future.delayed(const Duration(milliseconds: 1400));
+    if (!mounted) return;
     final box = Hive.box(HiveBoxes.settings);
     final bool onboardingDone = box.get('onboardingDone', defaultValue: false);
 
@@ -41,77 +37,111 @@ class _SplashViewState extends State<SplashView> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return Scaffold(
-      body: Container(
-        width: double.infinity,
-        height: double.infinity,
-        decoration: const BoxDecoration(
-          gradient: RadialGradient(
-            colors: [Color(0xFF2D6A4F), Color(0xFF1B2F1E)],
-            center: Alignment.center,
-            radius: 1.0,
-          ),
-        ),
-        child: Stack(
-          children: [
-            // Animated Dots
-            ...List.generate(6, (index) => _buildAnimatedDot()),
-            
-            // Center Content
-            Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Text('🌿', style: TextStyle(fontSize: 80))
-                      .animate()
-                      .scale(
-                        begin: Offset.zero,
-                        end: const Offset(1, 1),
-                        duration: const Duration(milliseconds: 600),
-                        curve: Curves.elasticOut,
+      backgroundColor: Colors.transparent,
+      body: BotanicalGlassBackground(
+        leafCount: 16,
+        intense: true,
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(32),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(36),
+              child: BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 38, vertical: 44),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(36),
+                    gradient: LinearGradient(
+                      colors: [
+                        AppColors.glassFillTop(isDark),
+                        AppColors.glassFillBottom(isDark),
+                      ],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                    border: Border.all(
+                      color: AppColors.glassBorder(isDark),
+                      width: 1.5,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppColors.primary.withValues(alpha: 0.16),
+                        blurRadius: 36,
+                        offset: const Offset(0, 14),
                       ),
-                  const SizedBox(height: 20),
-                  Text(
-                    'গাছের যত্ন',
-                    style: Theme.of(context).textTheme.displayLarge?.copyWith(color: Colors.white),
-                  ).animate().fadeIn(delay: const Duration(milliseconds: 400)),
-                  const SizedBox(height: 8),
-                  Text(
-                    'PlantCare Pro',
-                    style: Theme.of(context).textTheme.titleLarge?.copyWith(color: Colors.white70),
-                  ).animate().fadeIn(delay: const Duration(milliseconds: 700)),
-                  const SizedBox(height: 30),
-                  Text(
-                    'গাছকে ভালোবাসুন 🌱',
-                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: Colors.white54),
-                  ).animate().fadeIn(delay: const Duration(milliseconds: 1000)),
-                ],
+                    ],
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 104,
+                        height: 104,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          gradient: AppColors.leafGlowGradient,
+                          boxShadow: [
+                            BoxShadow(
+                              color:
+                                  AppColors.leafSprout.withValues(alpha: 0.45),
+                              blurRadius: 26,
+                              offset: const Offset(0, 8),
+                            ),
+                          ],
+                        ),
+                        child: const Center(
+                          child: Text('🌿', style: TextStyle(fontSize: 52)),
+                        ),
+                      )
+                          .animate()
+                          .scale(
+                            begin: const Offset(0.5, 0.5),
+                            end: const Offset(1, 1),
+                            duration: 650.ms,
+                            curve: Curves.elasticOut,
+                          )
+                          .fadeIn(),
+                      const SizedBox(height: 24),
+                      Text(
+                        'গাছের যত্ন',
+                        style: Theme.of(context)
+                            .textTheme
+                            .displaySmall
+                            ?.copyWith(
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.textPrimaryFor(context),
+                            ),
+                      ).animate().fadeIn(delay: 250.ms).slideY(begin: 0.15),
+                      const SizedBox(height: 6),
+                      Text(
+                        'PlantCare Pro',
+                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                              color: AppColors.primaryFor(context),
+                              letterSpacing: 1.4,
+                              fontWeight: FontWeight.w600,
+                            ),
+                      ).animate().fadeIn(delay: 450.ms),
+                      const SizedBox(height: 18),
+                      Text(
+                        'প্রকৃতির সাথে জীবন্ত যত্নের পরিবেশ 🌱',
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                              color: AppColors.textSecondaryFor(context),
+                            ),
+                      ).animate().fadeIn(delay: 650.ms),
+                    ],
+                  ),
+                ),
               ),
             ),
-          ],
+          ),
         ),
       ),
-    );
-  }
-
-  Widget _buildAnimatedDot() {
-    final random = Random();
-    final left = random.nextDouble() * 400;
-    final top = random.nextDouble() * 800;
-    
-    return Positioned(
-      left: left,
-      top: top,
-      child: Container(
-        width: 6,
-        height: 6,
-        decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-      )
-      .animate(onPlay: (c) => c.repeat())
-      .moveY(begin: 0, end: -30, duration: const Duration(milliseconds: 2000), curve: Curves.easeInOut)
-      .fadeIn()
-      .then()
-      .fadeOut(),
     );
   }
 }

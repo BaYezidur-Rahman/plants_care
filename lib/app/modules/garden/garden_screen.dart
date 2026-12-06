@@ -1,18 +1,16 @@
-// ignore_for_file: deprecated_member_use
-
-import 'dart:io';
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
-import 'package:iconsax_plus/iconsax_plus.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
+import 'package:get/get.dart';
+import 'package:iconsax_plus/iconsax_plus.dart';
 
 import '../../controllers/garden_controller.dart';
-import '../../widgets/app_card.dart';
-import '../../theme/app_colors.dart';
-import '../../theme/app_text_styles.dart';
 import '../../data/models/plant_model.dart';
 import '../../routes/app_routes.dart';
+import '../../theme/app_colors.dart';
+import '../../theme/app_text_styles.dart';
+import '../../utils/bangla_numbers.dart';
+import '../../widgets/glass_container.dart';
 import 'widgets/add_plant_bottom_sheet.dart';
 
 class GardenScreen extends GetView<GardenController> {
@@ -21,97 +19,140 @@ class GardenScreen extends GetView<GardenController> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: CustomScrollView(
-        slivers: [
-          _buildAppBar(context),
-          SliverToBoxAdapter(
-            child: Column(
-              children: [
-                _buildSearchBar(context),
-                _buildCategoryFilter(context),
-                _buildStatsRow(context),
-              ],
+      backgroundColor: Colors.transparent,
+      body: SafeArea(
+        bottom: false,
+        child: CustomScrollView(
+          physics: const BouncingScrollPhysics(),
+          slivers: [
+            _buildHeader(context),
+            SliverToBoxAdapter(
+              child: Column(
+                children: [
+                  _buildSearchBar(context),
+                  _buildCategoryFilter(context),
+                  _buildStatsRow(context),
+                ],
+              ),
             ),
-          ),
-          Obx(() {
-            final plants = controller.filteredPlants;
-            if (plants.isEmpty) {
-              return SliverFillRemaining(child: _buildEmptyState(context));
-            }
+            Obx(() {
+              final plants = controller.filteredPlants;
+              if (plants.isEmpty) {
+                return SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: _buildEmptyState(context),
+                );
+              }
 
-            return SliverPadding(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-              sliver: controller.isGridView.value
-                  ? SliverAlignedGrid.count(
-                      crossAxisCount: 2,
-                      mainAxisSpacing: 16,
-                      crossAxisSpacing: 16,
-                      itemCount: plants.length,
-                      itemBuilder: (context, index) => _buildPlantCard(context, plants[index]),
-                    )
-                  : SliverList(
-                      delegate: SliverChildBuilderDelegate(
-                        (context, index) => _buildPlantListTile(context, plants[index]),
-                        childCount: plants.length,
+              return SliverPadding(
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 160),
+                sliver: controller.isGridView.value
+                    ? SliverAlignedGrid.count(
+                        crossAxisCount: 2,
+                        mainAxisSpacing: 14,
+                        crossAxisSpacing: 14,
+                        itemCount: plants.length,
+                        itemBuilder: (context, index) =>
+                            _buildPlantCard(context, plants[index]),
+                      )
+                    : SliverList(
+                        delegate: SliverChildBuilderDelegate(
+                          (context, index) =>
+                              _buildPlantListTile(context, plants[index]),
+                          childCount: plants.length,
+                        ),
                       ),
-                    ),
-            );
-          }),
-        ],
+              );
+            }),
+          ],
+        ),
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _showAddPlantBottomSheet(context),
-        backgroundColor: AppColors.primary,
-        icon: const Icon(IconsaxPlusBold.add, color: Colors.white),
-        label: const Text('নতুন গাছ যোগ করুন', style: TextStyle(color: Colors.white)),
+      floatingActionButton: Padding(
+        padding: const EdgeInsets.only(bottom: 84),
+        child: FloatingActionButton.extended(
+          heroTag: 'garden_add_fab',
+          onPressed: () => _showAddPlantBottomSheet(context),
+          backgroundColor: AppColors.primary,
+          foregroundColor: Colors.white,
+          elevation: 6,
+          icon: const Icon(IconsaxPlusBold.add),
+          label: const Text(
+            'নতুন গাছ',
+            style: TextStyle(fontWeight: FontWeight.w700),
+          ),
+        ),
       ),
     );
   }
 
-  Widget _buildAppBar(BuildContext context) {
-    return SliverAppBar(
-      pinned: true,
-      expandedHeight: 100,
-      title: Text('আমার বাগান 🌿', style: AppTextStyles.titleLarge(context).copyWith(fontWeight: FontWeight.bold)),
-      actions: [
-        Obx(() => IconButton(
-          icon: Icon(controller.isGridView.value ? IconsaxPlusLinear.menu_1 : IconsaxPlusLinear.element_3),
-          onPressed: () => controller.isGridView.toggle(),
-        )),
-        IconButton(
-          icon: const Icon(IconsaxPlusLinear.filter_edit),
-          onPressed: () => _showSortOptions(context),
+  Widget _buildHeader(BuildContext context) {
+    return SliverToBoxAdapter(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('আমার বাগান 🌿',
+                      style: AppTextStyles.displayMedium(context)),
+                  Text(
+                    'আপনার সবুজ বন্ধুদের জীবন্ত সংগ্রহশালা',
+                    style: AppTextStyles.labelSmall(context),
+                  ),
+                ],
+              ),
+            ),
+            Obx(
+              () => GlassPill(
+                onTap: () => controller.isGridView.toggle(),
+                padding: const EdgeInsets.all(10),
+                child: Icon(
+                  controller.isGridView.value
+                      ? IconsaxPlusLinear.menu_1
+                      : IconsaxPlusLinear.element_3,
+                  size: 19,
+                  color: AppColors.primaryFor(context),
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            GlassPill(
+              onTap: () => _showSortOptions(context),
+              padding: const EdgeInsets.all(10),
+              child: Icon(
+                IconsaxPlusLinear.sort,
+                size: 19,
+                color: AppColors.primaryFor(context),
+              ),
+            ),
+          ],
         ),
-      ],
+      ),
     );
   }
 
   Widget _buildSearchBar(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 10),
       child: TextField(
         onChanged: (val) => controller.searchQuery.value = val,
-        decoration: InputDecoration(
-          hintText: 'গাছের নাম দিয়ে খুঁজুন...',
-          prefixIcon: const Icon(IconsaxPlusLinear.search_normal),
-          filled: true,
-          fillColor: AppColors.accentWarm.withOpacity(0.3),
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(16),
-            borderSide: BorderSide.none,
-          ),
+        decoration: const InputDecoration(
+          hintText: 'গাছের নাম বা ডাকনাম দিয়ে খুঁজুন...',
+          prefixIcon: Icon(IconsaxPlusLinear.search_normal),
         ),
       ),
-    ).animate().fadeIn().slideY(begin: 0.1);
+    );
   }
 
   Widget _buildCategoryFilter(BuildContext context) {
     final categories = ['সব', 'ফলের গাছ', 'সবজি', 'ফুলের গাছ', 'ভেষজ', 'অন্যান্য'];
     return SizedBox(
-      height: 50,
+      height: 44,
       child: ListView.builder(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
+        padding: const EdgeInsets.symmetric(horizontal: 20),
         itemCount: categories.length,
         itemBuilder: (context, index) {
           final cat = categories[index];
@@ -119,46 +160,96 @@ class GardenScreen extends GetView<GardenController> {
             final isSelected = controller.filterCategory.value == cat;
             return Padding(
               padding: const EdgeInsets.only(right: 8),
-              child: ChoiceChip(
-                label: Text(cat),
+              child: GlassPill(
                 selected: isSelected,
-                onSelected: (val) => controller.filterCategory.value = cat,
-                selectedColor: AppColors.primary,
-                labelStyle: TextStyle(color: isSelected ? Colors.white : AppColors.textPrimary),
+                onTap: () => controller.filterCategory.value = cat,
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 15, vertical: 9),
+                child: Text(
+                  cat,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: isSelected
+                        ? Colors.white
+                        : AppColors.textPrimaryFor(context),
+                  ),
+                ),
               ),
             );
           });
         },
       ),
-    ).animate().fadeIn(delay: 100.ms);
+    );
   }
 
   Widget _buildStatsRow(BuildContext context) {
     return Obx(() {
       final stats = controller.stats;
       return Padding(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.fromLTRB(20, 14, 20, 14),
         child: Row(
           children: [
-            _statCard('মোট গাছ', '${stats['total']}', AppColors.primary),
-            const SizedBox(width: 12),
-            _statCard('যত্ন চাই', '${stats['needCare']}', AppColors.warning),
-            const SizedBox(width: 12),
-            _statCard('সুস্থ', '${stats['healthy']}', AppColors.success),
+            _statCard(
+              context,
+              'মোট গাছ',
+              BanglaNumbers.toBangla('${stats['total']}'),
+              AppColors.primaryFor(context),
+              '🌿',
+            ),
+            const SizedBox(width: 10),
+            _statCard(
+              context,
+              'যত্ন চাই',
+              BanglaNumbers.toBangla('${stats['needCare']}'),
+              AppColors.warning,
+              '💧',
+            ),
+            const SizedBox(width: 10),
+            _statCard(
+              context,
+              'সুস্থ',
+              BanglaNumbers.toBangla('${stats['healthy']}'),
+              AppColors.success,
+              '✨',
+            ),
           ],
         ),
       );
-    }).animate().fadeIn(delay: 200.ms);
+    });
   }
 
-  Widget _statCard(String label, String value, Color color) {
+  Widget _statCard(
+    BuildContext context,
+    String label,
+    String value,
+    Color color,
+    String emoji,
+  ) {
     return Expanded(
-      child: AppCard(
-        color: color.withOpacity(0.1),
+      child: GlassCard(
+        tintColor: color,
+        borderRadius: 20,
+        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 10),
         child: Column(
           children: [
-            Text(value, style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: color)),
-            Text(label, style: const TextStyle(fontSize: 10, color: Colors.grey)),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(emoji, style: const TextStyle(fontSize: 15)),
+                const SizedBox(width: 5),
+                Text(
+                  value,
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
+                    color: color,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 2),
+            Text(label, style: AppTextStyles.labelSmall(context)),
           ],
         ),
       ),
@@ -166,193 +257,274 @@ class GardenScreen extends GetView<GardenController> {
   }
 
   Widget _buildPlantCard(BuildContext context, PlantModel plant) {
-    return GestureDetector(
+    return GlassCard(
+      padding: EdgeInsets.zero,
+      borderRadius: 24,
       onTap: () => Get.toNamed(AppRoutes.plantDetail, arguments: plant),
       onLongPress: () => _showPlantOptions(context, plant),
-      child: Hero(
-        tag: 'plant_${plant.id}',
-        child: AppCard(
-          padding: EdgeInsets.zero,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Stack(
             children: [
               AspectRatio(
-                aspectRatio: 1,
-                child: ClipRRect(
-                  borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-                  child: plant.photoPath != null && plant.photoPath!.isNotEmpty
-                      ? Image.file(File(plant.photoPath!), fit: BoxFit.cover)
-                      : Container(
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              colors: [AppColors.accentWarm, AppColors.accent.withOpacity(0.5)],
-                            ),
-                          ),
-                          child: Center(
-                            child: Text(
-                              _getCategoryEmoji(plant.category),
-                              style: const TextStyle(fontSize: 40),
-                            ),
-                          ),
-                        ),
+                aspectRatio: 1.08,
+                child: Hero(
+                  tag: 'plant_${plant.id}',
+                  child: PlantPhotoBox(
+                    photoPath: plant.photoPath,
+                    category: plant.category,
+                    emojiSize: 44,
+                    borderRadius:
+                        const BorderRadius.vertical(top: Radius.circular(24)),
+                  ),
                 ),
               ),
-              Padding(
-                padding: const EdgeInsets.all(12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(plant.nameBn, style: AppTextStyles.titleMedium(context), maxLines: 1),
-                    Text(controller.calculateAge(plant.datePlanted), style: AppTextStyles.labelSmall(context)),
-                    const SizedBox(height: 8),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        _buildHealthRing(plant.healthScore.toDouble()),
-                        Text(
-                          controller.getUrgencyLabel(plant),
-                          style: TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.bold,
-                            color: plant.healthScore < 50 ? AppColors.error : AppColors.success,
-                          ),
+              Positioned(
+                top: 10,
+                right: 10,
+                child: GestureDetector(
+                  onTap: () async {
+                    await controller.logCareAction(
+                      plant: plant,
+                      logType: 'water',
+                      notes: 'দ্রুত পানি দেওয়া হয়েছে',
+                    );
+                    Get.snackbar(
+                      'পানি দেওয়া হয়েছে 💧',
+                      '${plant.nameBn} এখন আরও সতেজ!',
+                    );
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.all(7),
+                    decoration: BoxDecoration(
+                      color: AppColors.water.withValues(alpha: 0.9),
+                      shape: BoxShape.circle,
+                      boxShadow: [
+                        BoxShadow(
+                          color: AppColors.water.withValues(alpha: 0.35),
+                          blurRadius: 8,
                         ),
                       ],
                     ),
-                  ],
+                    child: const Icon(
+                      IconsaxPlusBold.drop,
+                      color: Colors.white,
+                      size: 16,
+                    ),
+                  ),
                 ),
               ),
             ],
           ),
-        ),
+          Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  plant.nameBn,
+                  style: AppTextStyles.titleMedium(context),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                Text(
+                  '${plant.location} • ${controller.calculateAge(plant.datePlanted)}',
+                  style: AppTextStyles.labelSmall(context),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    _buildHealthRing(plant.healthScore.toDouble()),
+                    Flexible(
+                      child: Text(
+                        controller.getUrgencyLabel(plant),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w700,
+                          color: plant.healthScore < 50
+                              ? AppColors.error
+                              : (plant.healthScore < 75
+                                  ? AppColors.warning
+                                  : AppColors.success),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
-    ).animate().fadeIn().scale(duration: 300.ms);
+    ).animate().fadeIn(duration: 280.ms).scale(begin: const Offset(0.96, 0.96));
   }
 
   Widget _buildPlantListTile(BuildContext context, PlantModel plant) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: AppCard(
-        child: ListTile(
-          onTap: () => Get.toNamed(AppRoutes.plantDetail, arguments: plant),
-          contentPadding: EdgeInsets.zero,
-          leading: Hero(
-            tag: 'plant_thumb_${plant.id}',
-            child: CircleAvatar(
-              radius: 28,
-              backgroundColor: AppColors.accentWarm,
-              backgroundImage: plant.photoPath != null && plant.photoPath!.isNotEmpty 
-                ? FileImage(File(plant.photoPath!)) 
-                : null,
-              child: plant.photoPath == null || plant.photoPath!.isEmpty 
-                ? Text(_getCategoryEmoji(plant.category), style: const TextStyle(fontSize: 24)) 
-                : null,
+    return GlassCard(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(12),
+      borderRadius: 22,
+      onTap: () => Get.toNamed(AppRoutes.plantDetail, arguments: plant),
+      onLongPress: () => _showPlantOptions(context, plant),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 58,
+            height: 58,
+            child: PlantPhotoBox(
+              photoPath: plant.photoPath,
+              category: plant.category,
+              emojiSize: 28,
+              borderRadius: BorderRadius.circular(16),
             ),
           ),
-          title: Text(plant.nameBn, style: AppTextStyles.titleMedium(context)),
-          subtitle: Text(controller.calculateAge(plant.datePlanted), style: AppTextStyles.labelSmall(context)),
-          trailing: _buildHealthRing(plant.healthScore.toDouble()),
-        ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(plant.nameBn, style: AppTextStyles.titleMedium(context)),
+                const SizedBox(height: 2),
+                Text(
+                  '${plant.category} • ${plant.location} • ${controller.calculateAge(plant.datePlanted)}',
+                  style: AppTextStyles.labelSmall(context),
+                ),
+              ],
+            ),
+          ),
+          _buildHealthRing(plant.healthScore.toDouble()),
+        ],
       ),
-    ).animate().fadeIn().slideX(begin: 0.1);
+    );
   }
 
   Widget _buildHealthRing(double score) {
-    Color color = score > 80 ? AppColors.success : (score > 50 ? AppColors.warning : AppColors.error);
+    final color = score >= 80
+        ? AppColors.success
+        : (score >= 50 ? AppColors.warning : AppColors.error);
     return Stack(
       alignment: Alignment.center,
       children: [
         SizedBox(
-          width: 32,
-          height: 32,
+          width: 34,
+          height: 34,
           child: CircularProgressIndicator(
-            value: score / 100,
-            strokeWidth: 3,
-            backgroundColor: color.withOpacity(0.2),
+            value: (score / 100).clamp(0.0, 1.0),
+            strokeWidth: 3.2,
+            backgroundColor: color.withValues(alpha: 0.18),
             valueColor: AlwaysStoppedAnimation<Color>(color),
           ),
         ),
-        Text('${score.round()}', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: color)),
+        Text(
+          BanglaNumbers.toBangla(score.round().toString()),
+          style: TextStyle(
+            fontSize: 10,
+            fontWeight: FontWeight.w800,
+            color: color,
+          ),
+        ),
       ],
     );
   }
 
-  String _getCategoryEmoji(String cat) {
-    switch (cat) {
-      case 'ফলের গাছ': return '🍎';
-      case 'সবজি': return '🥬';
-      case 'ফুলের গাছ': return '🌸';
-      case 'ভেষজ': return '🌿';
-      default: return '🪴';
-    }
-  }
-
   Widget _buildEmptyState(BuildContext context) {
     return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          const Icon(IconsaxPlusLinear.tree, size: 80, color: AppColors.textHint),
-          const SizedBox(height: 16),
-          Text('আপনার বাগানে কোনো গাছ নেই', style: AppTextStyles.titleMedium(context)),
-          const SizedBox(height: 8),
-          Text('শুরু করতে নিচের বাটনে ক্লিক করুন', style: AppTextStyles.labelSmall(context)),
-        ],
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(32, 20, 32, 130),
+        child: GlassCard(
+          padding: const EdgeInsets.all(28),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text('🌱', style: TextStyle(fontSize: 56)),
+              const SizedBox(height: 14),
+              Text('আপনার বাগানে কোনো গাছ নেই',
+                  style: AppTextStyles.titleLarge(context)),
+              const SizedBox(height: 6),
+              Text(
+                'নিচের "নতুন গাছ" বাটনে ট্যাপ করে আপনার প্রথম গাছ যোগ করুন',
+                textAlign: TextAlign.center,
+                style: AppTextStyles.bodyMedium(context),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
 
   void _showSortOptions(BuildContext context) {
     Get.bottomSheet(
-      Container(
-        padding: const EdgeInsets.all(20),
-        decoration: const BoxDecoration(color: Colors.white, borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      GlassBottomSheet(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text('সাজানোর পদ্ধতি', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 16),
-            _sortOption('প্রয়োজনীয়তা', 'urgent', IconsaxPlusLinear.danger),
-            _sortOption('নাম (অ আ ক খ)', 'name', IconsaxPlusLinear.sort),
-            _sortOption('স্বাস্থ্য', 'health', IconsaxPlusLinear.heart),
-            _sortOption('রোপণের তারিখ', 'date', IconsaxPlusLinear.calendar),
+            Text('সাজানোর পদ্ধতি', style: AppTextStyles.titleLarge(context)),
+            const SizedBox(height: 12),
+            _sortOption(context, 'প্রয়োজনীয়তা (আগে যত্ন)', 'urgent',
+                IconsaxPlusLinear.danger),
+            _sortOption(context, 'নাম অনুযায়ী', 'name', IconsaxPlusLinear.sort),
+            _sortOption(context, 'সবচেয়ে সুস্থ আগে', 'health',
+                IconsaxPlusLinear.heart),
+            _sortOption(context, 'নতুন রোপণ আগে', 'date',
+                IconsaxPlusLinear.calendar),
           ],
         ),
       ),
+      backgroundColor: Colors.transparent,
     );
   }
 
-  Widget _sortOption(String label, String value, IconData icon) {
-    return ListTile(
-      leading: Icon(icon),
-      title: Text(label),
-      trailing: Obx(() => Radio<String>(
-        value: value,
-        groupValue: controller.sortBy.value,
-        onChanged: (val) {
-          controller.sortBy.value = val!;
+  Widget _sortOption(
+      BuildContext context, String label, String value, IconData icon) {
+    return Obx(() {
+      final selected = controller.sortBy.value == value;
+      return ListTile(
+        leading: Icon(icon, color: AppColors.primaryFor(context)),
+        title: Text(label, style: AppTextStyles.bodyLarge(context)),
+        trailing: Icon(
+          selected
+              ? Icons.radio_button_checked_rounded
+              : Icons.radio_button_off_rounded,
+          color: selected
+              ? AppColors.primaryFor(context)
+              : AppColors.textHintFor(context),
+        ),
+        onTap: () {
+          controller.sortBy.value = value;
           Get.back();
         },
-      )),
-    );
+      );
+    });
   }
 
   void _showPlantOptions(BuildContext context, PlantModel plant) {
     Get.bottomSheet(
-      Container(
-        padding: const EdgeInsets.all(20),
-        decoration: const BoxDecoration(color: Colors.white, borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      GlassBottomSheet(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            Text(plant.nameBn, style: AppTextStyles.titleLarge(context)),
+            const SizedBox(height: 12),
             ListTile(
-              leading: const Icon(IconsaxPlusLinear.edit),
-              title: const Text('তথ্য সংশোধন'),
-              onTap: () { Get.back(); /* Edit Logic */ },
+              leading:
+                  Icon(IconsaxPlusLinear.edit, color: AppColors.primaryFor(context)),
+              title: Text('তথ্য সংশোধন', style: AppTextStyles.bodyLarge(context)),
+              onTap: () {
+                Get.back();
+                _showAddPlantBottomSheet(context, existingPlant: plant);
+              },
             ),
             ListTile(
               leading: const Icon(IconsaxPlusLinear.trash, color: AppColors.error),
-              title: const Text('ডিলিট করুন', style: TextStyle(color: AppColors.error)),
+              title: const Text('ডিলিট করুন',
+                  style: TextStyle(color: AppColors.error)),
               onTap: () {
                 controller.deletePlant(plant.id);
                 Get.back();
@@ -361,15 +533,17 @@ class GardenScreen extends GetView<GardenController> {
           ],
         ),
       ),
+      backgroundColor: Colors.transparent,
     );
   }
 
-  void _showAddPlantBottomSheet(BuildContext context) {
+  void _showAddPlantBottomSheet(BuildContext context,
+      {PlantModel? existingPlant}) {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (context) => const AddPlantBottomSheet(),
+      builder: (_) => AddPlantBottomSheet(existingPlant: existingPlant),
     );
   }
 }

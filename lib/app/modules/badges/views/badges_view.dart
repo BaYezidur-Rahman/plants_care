@@ -1,159 +1,211 @@
-// ignore_for_file: deprecated_member_use
-
-import 'package:get/get.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
-import 'package:intl/intl.dart';
+import 'package:get/get.dart';
 
 import '../../../controllers/gamification_controller.dart';
-import '../../../widgets/app_card.dart';
+import '../../../data/models/badge_model.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_text_styles.dart';
+import '../../../utils/bangla_numbers.dart';
+import '../../../utils/date_helpers.dart';
+import '../../../widgets/botanical_background.dart';
+import '../../../widgets/glass_container.dart';
 
 class BadgesView extends GetView<GamificationController> {
   const BadgesView({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('সাফল্য ও ব্যাজ 🏆')),
-      body: CustomScrollView(
-        slivers: [
-          SliverToBoxAdapter(child: _buildStreakHeader(context)),
-          Obx(() => SliverPadding(
-            padding: const EdgeInsets.all(20),
-            sliver: SliverGrid(
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 3,
-                mainAxisSpacing: 16,
-                crossAxisSpacing: 16,
-                childAspectRatio: 0.8,
-              ),
-              delegate: SliverChildBuilderDelegate(
-                (context, index) => _buildBadgeItem(context, controller.badges[index]),
-                childCount: controller.badges.length,
+    return BotanicalGlassBackground(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppBar(title: const Text('সাফল্য ও ব্যাজ 🏆')),
+        body: CustomScrollView(
+          physics: const BouncingScrollPhysics(),
+          slivers: [
+            SliverToBoxAdapter(child: _buildStreakHeader(context)),
+            Obx(
+              () => SliverPadding(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+                sliver: SliverGrid(
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 3,
+                    mainAxisSpacing: 14,
+                    crossAxisSpacing: 14,
+                    childAspectRatio: 0.78,
+                  ),
+                  delegate: SliverChildBuilderDelegate(
+                    (context, index) =>
+                        _buildBadgeItem(context, controller.badges[index]),
+                    childCount: controller.badges.length,
+                  ),
+                ),
               ),
             ),
-          )),
-        ],
+          ],
+        ),
       ),
     );
   }
 
   Widget _buildStreakHeader(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [AppColors.primary, AppColors.primary.withOpacity(0.8)],
-        ),
-      ),
-      child: Column(
-        children: [
-          Row(
+    return Obx(
+      () => Padding(
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 14),
+        child: GlassCard(
+          tintColor: AppColors.primary,
+          borderRadius: 26,
+          padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 14),
+          child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             children: [
-              _streakStat('🔥 বর্তমান স্ট্রিক', '${controller.currentStreak.value} দিন'),
-              Container(width: 1, height: 40, color: Colors.white24),
-              _streakStat('⭐ সেরা স্ট্রিক', '${controller.longestStreak.value} দিন'),
-              Container(width: 1, height: 40, color: Colors.white24),
-              _streakStat('💎 পয়েন্ট', '${controller.totalPoints.value}'),
+              _streakStat(
+                context,
+                '🔥 বর্তমান স্ট্রিক',
+                '${BanglaNumbers.toBangla(controller.currentStreak.value.toString())} দিন',
+              ),
+              Container(
+                width: 1,
+                height: 38,
+                color: AppColors.textHintFor(context).withValues(alpha: 0.25),
+              ),
+              _streakStat(
+                context,
+                '⭐ সেরা স্ট্রিক',
+                '${BanglaNumbers.toBangla(controller.longestStreak.value.toString())} দিন',
+              ),
+              Container(
+                width: 1,
+                height: 38,
+                color: AppColors.textHintFor(context).withValues(alpha: 0.25),
+              ),
+              _streakStat(
+                context,
+                '💎 পয়েন্ট',
+                BanglaNumbers.toBangla(controller.totalPoints.value.toString()),
+              ),
             ],
           ),
-        ],
+        ),
       ),
     ).animate().fadeIn();
   }
 
-  Widget _streakStat(String label, String value) {
+  Widget _streakStat(BuildContext context, String label, String value) {
     return Column(
       children: [
-        Text(value, style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold)),
+        Text(
+          value,
+          style: TextStyle(
+            color: AppColors.primaryFor(context),
+            fontSize: 20,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
         const SizedBox(height: 4),
-        Text(label, style: const TextStyle(color: Colors.white70, fontSize: 10)),
+        Text(label, style: AppTextStyles.labelSmall(context)),
       ],
     );
   }
 
-  Widget _buildBadgeItem(BuildContext context, dynamic badge) {
+  Widget _buildBadgeItem(BuildContext context, BadgeModel badge) {
     final isEarned = badge.isEarned;
-    final progress = badge.currentCount / badge.requiredCount;
+    final progress =
+        (badge.currentCount / (badge.requiredCount == 0 ? 1 : badge.requiredCount))
+            .clamp(0.0, 1.0);
+    final badgeColor = Color(badge.iconColor);
 
-    return GestureDetector(
+    return GlassCard(
       onTap: () => _showBadgeDetail(context, badge),
+      padding: const EdgeInsets.all(10),
+      borderRadius: 22,
+      tintColor: isEarned ? badgeColor : null,
       child: Column(
         children: [
           Expanded(
-            child: AppCard(
-              padding: EdgeInsets.zero,
-              color: isEarned ? Color(badge.iconColor).withOpacity(0.1) : Colors.grey[100],
-              child: Center(
-                child: Opacity(
-                  opacity: isEarned ? 1.0 : 0.3,
-                  child: Text(
-                    badge.iconEmoji,
-                    style: const TextStyle(
-                      fontSize: 40,
-                    ),
-                  ),
+            child: Center(
+              child: Opacity(
+                opacity: isEarned ? 1.0 : 0.35,
+                child: Text(
+                  badge.iconEmoji,
+                  style: const TextStyle(fontSize: 38),
                 ),
               ),
             ),
           ),
-          const SizedBox(height: 8),
           Text(
             badge.nameBn,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
             style: TextStyle(
-              fontSize: 12,
-              fontWeight: isEarned ? FontWeight.bold : FontWeight.normal,
-              color: isEarned ? AppColors.textPrimary : Colors.grey,
+              fontSize: 11.5,
+              fontWeight: isEarned ? FontWeight.w800 : FontWeight.w500,
+              color: isEarned
+                  ? AppColors.textPrimaryFor(context)
+                  : AppColors.textHintFor(context),
             ),
           ),
-          if (!isEarned)
-            Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(2),
-                child: LinearProgressIndicator(
-                  value: progress,
-                  minHeight: 4,
-                  backgroundColor: Colors.grey[300],
-                  valueColor: AlwaysStoppedAnimation<Color>(Color(badge.iconColor)),
-                ),
+          const SizedBox(height: 5),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(4),
+            child: LinearProgressIndicator(
+              value: isEarned ? 1.0 : progress,
+              minHeight: 4.5,
+              backgroundColor:
+                  AppColors.textHintFor(context).withValues(alpha: 0.2),
+              valueColor: AlwaysStoppedAnimation<Color>(
+                isEarned ? AppColors.success : badgeColor,
               ),
             ),
+          ),
         ],
       ),
-    ).animate().fadeIn(delay: 100.ms).scale();
+    );
   }
 
-  void _showBadgeDetail(BuildContext context, dynamic badge) {
+  void _showBadgeDetail(BuildContext context, BadgeModel badge) {
     Get.bottomSheet(
-      Container(
-        padding: const EdgeInsets.all(24),
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
-        ),
+      GlassBottomSheet(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(badge.iconEmoji, style: const TextStyle(fontSize: 64)),
-            const SizedBox(height: 16),
+            Text(badge.iconEmoji, style: const TextStyle(fontSize: 62)),
+            const SizedBox(height: 12),
             Text(badge.nameBn, style: AppTextStyles.titleLarge(context)),
-            const SizedBox(height: 8),
-            Text(badge.descriptionBn, textAlign: TextAlign.center, style: const TextStyle(color: Colors.grey)),
-            const SizedBox(height: 24),
-            if (badge.isEarned)
-              Text('অর্জিত হয়েছে: ${DateFormat('dd MMM yyyy').format(badge.earnedDate!)}', style: const TextStyle(color: AppColors.success, fontWeight: FontWeight.bold))
+            const SizedBox(height: 6),
+            Text(
+              badge.descriptionBn,
+              textAlign: TextAlign.center,
+              style: AppTextStyles.bodyMedium(context),
+            ),
+            const SizedBox(height: 18),
+            if (badge.isEarned && badge.earnedDate != null)
+              GlassPill(
+                tintColor: AppColors.success,
+                child: Text(
+                  '✅ অর্জিত: ${DateHelpers.banglaDate(badge.earnedDate!)}',
+                  style: const TextStyle(
+                    color: AppColors.success,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              )
             else
-              Text('অগ্রগতি: ${badge.currentCount}/${badge.requiredCount}', style: const TextStyle(fontWeight: FontWeight.bold)),
-            const SizedBox(height: 24),
+              GlassPill(
+                child: Text(
+                  'অগ্রগতি: ${BanglaNumbers.toBangla(badge.currentCount.toString())}/${BanglaNumbers.toBangla(badge.requiredCount.toString())}',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.textPrimaryFor(context),
+                  ),
+                ),
+              ),
+            const SizedBox(height: 10),
           ],
         ),
       ),
+      backgroundColor: Colors.transparent,
     );
   }
 }
