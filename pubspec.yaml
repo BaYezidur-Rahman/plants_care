@@ -1,6 +1,6 @@
 name: plantcare_pro
-description: গাছের যত্ন - Your ultimate plant care companion
-version: 1.0.0+1
+description: গাছের যত্ন - Your ultimate botanical glass plant care companion
+version: 2.0.0+2
 publish_to: 'none'
 
 environment:
@@ -22,22 +22,14 @@ dependencies:
   # AI & APIs
   google_generative_ai: ^0.4.0
   http: ^1.2.1
-
-  # Google Services
-  google_sign_in: ^6.2.1
-  googleapis: ^12.0.0
   geolocator: ^11.0.0
 
   # Media
   image_picker: ^1.1.1
-  cached_network_image: ^3.3.1
 
   # UI & Animation
   flutter_animate: ^4.5.0
-  lottie: ^3.1.0
   confetti: ^0.7.0
-  shimmer: ^3.0.0
-  flutter_staggered_animations: ^1.1.1
   flutter_staggered_grid_view: ^0.7.0
 
   # Icons & Fonts
@@ -49,13 +41,7 @@ dependencies:
 
   # Utilities
   intl: ^0.20.2
-  path_provider: ^2.1.3
-  permission_handler: ^11.3.1
   uuid: ^4.4.0
-  fl_chart: ^0.69.0
-  share_plus: ^9.0.0
-  url_launcher: ^6.2.5
-  connectivity_plus: ^6.0.3
   timezone: ^0.9.4
 
 dev_dependencies:
@@ -67,11 +53,6 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
-  generate: true
 
   assets:
-    - assets/animations/
-    - assets/images/
     - assets/data/
-
-  # Fonts section removed because I will use google_fonts package for simplicity unless user provides files

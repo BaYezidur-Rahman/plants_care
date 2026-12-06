@@ -1,18 +1,25 @@
 import 'dart:convert';
+import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:hive/hive.dart';
 import 'package:image_picker/image_picker.dart';
 import '../data/models/chat_message_model.dart';
 import '../data/services/gemini_service.dart';
 import '../utils/hive_boxes.dart';
+import 'gamification_controller.dart';
 
 class AiController extends GetxController {
   final GeminiService _geminiService = GeminiService();
   late Box<ChatMessageModel> _chatBox;
-  
+
+  final textController = TextEditingController();
+  final scrollController = ScrollController();
+
   final messages = <ChatMessageModel>[].obs;
   final isLoading = false.obs;
   final selectedImageBase64 = Rx<String?>(null);
+
+  bool get isLiveGemini => _geminiService.hasLiveApiKey;
 
   @override
   void onInit() {
@@ -21,24 +28,53 @@ class AiController extends GetxController {
     _loadMessages();
   }
 
+  @override
+  void onClose() {
+    textController.dispose();
+    scrollController.dispose();
+    super.onClose();
+  }
+
   void _loadMessages() {
-    messages.assignAll(_chatBox.values.toList()..sort((a, b) => a.timestamp.compareTo(b.timestamp)));
+    messages.assignAll(
+      _chatBox.values.toList()
+        ..sort((a, b) => a.timestamp.compareTo(b.timestamp)),
+    );
+  }
+
+  void _scrollToBottom() {
+    Future.delayed(const Duration(milliseconds: 80), () {
+      if (scrollController.hasClients) {
+        scrollController.animateTo(
+          scrollController.position.maxScrollExtent,
+          duration: const Duration(milliseconds: 250),
+          curve: Curves.easeOut,
+        );
+      }
+    });
   }
 
   Future<void> pickImage() async {
-    final picker = ImagePicker();
-    final image = await picker.pickImage(source: ImageSource.gallery, imageQuality: 50);
-    if (image != null) {
-      final bytes = await image.readAsBytes();
-      selectedImageBase64.value = base64Encode(bytes);
+    try {
+      final picker = ImagePicker();
+      final image =
+          await picker.pickImage(source: ImageSource.gallery, imageQuality: 55);
+      if (image != null) {
+        final bytes = await image.readAsBytes();
+        selectedImageBase64.value = base64Encode(bytes);
+      }
+    } catch (_) {
+      Get.snackbar('ত্রুটি', 'ছবি নির্বাচন করা যায়নি');
     }
   }
 
   Future<void> sendMessage(String text) async {
-    if (text.trim().isEmpty && selectedImageBase64.value == null) return;
+    final trimmed = text.trim();
+    if (trimmed.isEmpty && selectedImageBase64.value == null) return;
+    if (isLoading.value) return;
 
     final userMessage = ChatMessageModel(
-      message: text,
+      message: trimmed.isEmpty ? 'এই গাছের ছবিটি বিশ্লেষণ করুন' : trimmed,
       isUser: true,
       timestamp: DateTime.now(),
       imageBase64: selectedImageBase64.value,
@@ -46,17 +82,19 @@ class AiController extends GetxController {
 
     messages.add(userMessage);
     await _chatBox.add(userMessage);
-    
-    final currentText = text;
+    textController.clear();
+    _scrollToBottom();
+
+    final currentText = userMessage.message;
     final currentImage = selectedImageBase64.value;
-    selectedImageBase64.value = null; // Clear after sending
+    selectedImageBase64.value = null;
 
     isLoading.value = true;
-    
+
     try {
-      String fullResponse = "";
+      String fullResponse = '';
       final aiMsgPlaceholder = ChatMessageModel(
-        message: "",
+        message: '',
         isUser: false,
         timestamp: DateTime.now(),
       );
@@ -64,22 +102,31 @@ class AiController extends GetxController {
       final placeholderIndex = messages.length - 1;
 
       final stream = _geminiService.streamChatMessage(
-        currentText, 
-        messages.sublist(0, messages.length - 1), 
-        imageBase64: currentImage
+        currentText,
+        messages.sublist(0, messages.length - 1),
+        imageBase64: currentImage,
       );
 
       await for (final chunk in stream) {
         fullResponse += chunk;
-        messages[placeholderIndex] = aiMsgPlaceholder.copyWith(message: fullResponse);
+        messages[placeholderIndex] =
+            aiMsgPlaceholder.copyWith(message: fullResponse.trim());
         messages.refresh();
+        _scrollToBottom();
       }
 
-      // Save final AI message to Hive
+      if (fullResponse.trim().isEmpty) {
+        messages[placeholderIndex] = aiMsgPlaceholder.copyWith(
+          message: 'দুঃখিত, এই মুহূর্তে উত্তর তৈরি করা যায়নি। আবার চেষ্টা করুন।',
+        );
+      }
+
       await _chatBox.add(messages[placeholderIndex]);
-      
-    } catch (e) {
-      Get.snackbar('Error', 'AI এর সাথে যোগাযোগ করা যাচ্ছে না');
+      if (Get.isRegistered<GamificationController>()) {
+        Get.find<GamificationController>().onAIChatUsed();
+      }
+    } catch (_) {
+      Get.snackbar('ত্রুটি', 'AI এর সাথে যোগাযোগ করা যাচ্ছে না');
     } finally {
       isLoading.value = false;
     }

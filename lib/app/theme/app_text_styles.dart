@@ -3,59 +3,55 @@ import 'package:google_fonts/google_fonts.dart';
 import 'app_colors.dart';
 
 class AppTextStyles {
-  static TextStyle displayLarge(BuildContext context) => GoogleFonts.hindSiliguri(
+  static TextStyle displayLarge(BuildContext context) =>
+      GoogleFonts.hindSiliguri(
         fontSize: 28,
         fontWeight: FontWeight.w700,
-        color: Theme.of(context).brightness == Brightness.dark 
-            ? AppColors.darkTextPrimary 
-            : AppColors.textPrimary,
+        height: 1.25,
+        color: AppColors.textPrimaryFor(context),
       );
 
-  static TextStyle displayMedium(BuildContext context) => GoogleFonts.hindSiliguri(
-        fontSize: 22,
-        fontWeight: FontWeight.w600,
-        color: Theme.of(context).brightness == Brightness.dark 
-            ? AppColors.darkTextPrimary 
-            : AppColors.textPrimary,
+  static TextStyle displayMedium(BuildContext context) =>
+      GoogleFonts.hindSiliguri(
+        fontSize: 23,
+        fontWeight: FontWeight.w700,
+        height: 1.28,
+        color: AppColors.textPrimaryFor(context),
       );
 
   static TextStyle titleLarge(BuildContext context) => GoogleFonts.hindSiliguri(
         fontSize: 18,
-        fontWeight: FontWeight.w600,
-        color: Theme.of(context).brightness == Brightness.dark 
-            ? AppColors.darkTextPrimary 
-            : AppColors.textPrimary,
+        fontWeight: FontWeight.w700,
+        height: 1.3,
+        color: AppColors.textPrimaryFor(context),
       );
 
-  static TextStyle titleMedium(BuildContext context) => GoogleFonts.hindSiliguri(
-        fontSize: 16,
-        fontWeight: FontWeight.w500,
-        color: Theme.of(context).brightness == Brightness.dark 
-            ? AppColors.darkTextPrimary 
-            : AppColors.textPrimary,
+  static TextStyle titleMedium(BuildContext context) =>
+      GoogleFonts.hindSiliguri(
+        fontSize: 15.5,
+        fontWeight: FontWeight.w600,
+        height: 1.35,
+        color: AppColors.textPrimaryFor(context),
       );
 
   static TextStyle bodyLarge(BuildContext context) => GoogleFonts.hindSiliguri(
         fontSize: 15,
         fontWeight: FontWeight.w400,
-        color: Theme.of(context).brightness == Brightness.dark 
-            ? AppColors.darkTextPrimary 
-            : AppColors.textPrimary,
+        height: 1.5,
+        color: AppColors.textPrimaryFor(context),
       );
 
   static TextStyle bodyMedium(BuildContext context) => GoogleFonts.hindSiliguri(
         fontSize: 13,
         fontWeight: FontWeight.w400,
-        color: Theme.of(context).brightness == Brightness.dark 
-            ? AppColors.darkTextSecondary 
-            : AppColors.textSecondary,
+        height: 1.45,
+        color: AppColors.textSecondaryFor(context),
       );
 
   static TextStyle labelSmall(BuildContext context) => GoogleFonts.hindSiliguri(
-        fontSize: 11,
+        fontSize: 11.5,
         fontWeight: FontWeight.w500,
-        color: Theme.of(context).brightness == Brightness.dark 
-            ? AppColors.darkTextHint 
-            : AppColors.textHint,
+        height: 1.3,
+        color: AppColors.textHintFor(context),
       );
 }
